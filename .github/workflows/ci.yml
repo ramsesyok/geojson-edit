@@ -37,9 +37,15 @@ jobs:
       - name: Offline guarantee
         run: npm run check:offline
 
-      # Covers the code that actually ships (bundled into the webview).
+      # Covers the code that actually ships (bundled into the webview), so any
+      # advisory at all is a problem.
       - name: Audit shipped dependencies
         run: npm run check:audit
+
+      # Build tooling does not ship, but it runs on developer machines and on
+      # this runner with repository access, so high advisories still block.
+      - name: Audit build tooling
+        run: npm run check:audit:tooling
 
       - name: Package
         run: npx vsce package --out geojson-edit.vsix
@@ -48,18 +54,3 @@ jobs:
         with:
           name: geojson-edit-vsix
           path: geojson-edit.vsix
-
-  # Build-tool advisories should be visible without failing every PR: none of
-  # this code ships, and fixes usually wait on a vite / vsce release.
-  audit-tooling:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.x
-          cache: npm
-      - run: npm ci
-      - name: Audit build tooling
-        run: npm audit --audit-level=high

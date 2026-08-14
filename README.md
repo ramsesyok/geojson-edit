@@ -229,10 +229,14 @@ npm run verify
 | `npm test` | vitest によるユニットテスト |
 | `npm run check:offline` | ビルド成果物のネットワーク依存スキャン |
 | `npm run check:audit` | 同梱される依存(`ol` / `pmtiles` / `react`)の脆弱性監査 |
+| `npm run check:audit:tooling` | ビルドツールを含む全依存の脆弱性監査(high 以上) |
 
 `ol` / `pmtiles` / `react` / `react-dom` は webview バンドルに取り込まれて**配布物に含まれる**ため、
 `devDependencies` ではなく `dependencies` に置いています。これにより
-`npm audit --omit=dev` が実際に出荷されるコードだけを対象にできます
-(ビルド専用ツールの勧告は CI では警告扱いで、`npm audit` で確認します)。
+`npm audit --omit=dev` が実際に出荷されるコードだけを対象にできます。
+
+監査のしきい値は 2 段階です。出荷されるコードは**すべての深刻度**を許容せず、
+ビルドツールは high 以上をブロックします。ビルドツールは配布物に含まれませんが、
+開発機と CI ランナー(リポジトリへのアクセス権を持つ)で実行されるためです。
 
 デバッグ実行は VSCode でこのフォルダを開き **F5**(Run Extension)。

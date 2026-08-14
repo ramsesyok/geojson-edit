@@ -97,7 +97,8 @@
     "test:watch": "vitest",
     "check:offline": "node scripts/check-offline.mjs",
     "check:audit": "npm audit --omit=dev --audit-level=low",
-    "verify": "npm run typecheck && npm run build && npm test && npm run check:offline && npm run check:audit",
+    "check:audit:tooling": "npm audit --audit-level=high",
+    "verify": "npm run typecheck && npm run build && npm test && npm run check:offline && npm run check:audit && npm run check:audit:tooling",
     "watch:ext": "tsc -w -p ./tsconfig.json",
     "vscode:prepublish": "npm run build",
     "package": "vsce package"
