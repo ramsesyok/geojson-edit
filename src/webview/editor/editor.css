@@ -131,6 +131,28 @@ body,
   color: #8b93a3;
 }
 
+/* Pinned below the (scrolling) feature list. */
+.fp-footer {
+  flex: 0 0 auto;
+  padding: 8px 12px 10px;
+  border-top: 1px solid #2b2f3a;
+}
+
+.fp-settings {
+  width: 100%;
+  font: 12px/1.2 sans-serif;
+  color: #d7dae0;
+  background: #23262f;
+  border: 1px solid #333844;
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.fp-settings:hover {
+  background: #2c303b;
+}
+
 .fp-item {
   display: flex;
   align-items: center;
@@ -527,7 +549,6 @@ body,
   color: #a9b1c0;
 }
 
-.prop-settings,
 .prop-empty button {
   margin-top: 6px;
   font: 12px/1.2 sans-serif;
@@ -539,7 +560,6 @@ body,
   cursor: pointer;
 }
 
-.prop-settings:hover,
 .prop-empty button:hover {
   background: #2c303b;
 }
