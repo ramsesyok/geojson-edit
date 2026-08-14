@@ -26,7 +26,6 @@ import {
   createGeojsonLayer,
   createHighlightLayer,
   loadGeojsonText,
-  selectedStyle,
   serializeGeojson,
 } from './geojsonLayer';
 import { vscode } from '../vscodeApi';
@@ -82,7 +81,7 @@ export class MapController {
     private readonly onFeaturesChange?: (features: Feature[]) => void,
     private readonly onRequestModifyTool?: () => void
   ) {
-    const { layer, source } = createGeojsonLayer();
+    const { layer, source } = createGeojsonLayer((f) => f === this.selectedFeature);
     this.overlayLayer = layer;
     this.source = source;
 
@@ -154,12 +153,9 @@ export class MapController {
   private copySelected(): void {
     const selected = this.currentSelect?.getFeatures().item(0) as Feature | undefined;
     if (selected) {
-      const clone = selected.clone();
-      // clone() copies the current per-feature style, which for a selected
-      // feature is the Select highlight. Clear it so the pasted feature uses the
-      // layer style and can actually be deselected.
-      clone.setStyle(undefined);
-      this.clipboardFeature = clone;
+      // Features carry no per-feature style (the layer draws the selection), so
+      // the clone is already styled like any other feature.
+      this.clipboardFeature = selected.clone();
     }
   }
 
@@ -204,7 +200,7 @@ export class MapController {
     if (this.selectedFeature && this.editDirty && !this.applyingRemote) {
       this.revertFeature(this.selectedFeature);
     }
-    this.selectedFeature = null;
+    this.setStyledSelection(null);
     this.committedGeom = null;
     this.committedProps = null;
     this.setHighlightVertex(null);
@@ -216,7 +212,10 @@ export class MapController {
       // deselects it (Select's default), which ends the edit.
       const select = new Select({
         layers: [this.overlayLayer],
-        style: selectedStyle,
+        // No style: the layer draws the selection itself (see createGeojsonLayer).
+        // Letting Select style the feature would fire changefeature on every
+        // select / deselect and be mistaken for an edit.
+        style: null,
         hitTolerance: 6,
         // Reserve Alt+click for vertex deletion so it doesn't change selection.
         condition: (e) => singleClick(e) && !altKeyOnly(e),
@@ -350,7 +349,7 @@ export class MapController {
   deleteFeature(feature: Feature): void {
     if (feature === this.selectedFeature) {
       // Drop the draft bookkeeping so deselect doesn't revert a removed feature.
-      this.selectedFeature = null;
+      this.setStyledSelection(null);
       this.committedGeom = null;
       this.committedProps = null;
       this.setHighlightVertex(null);
@@ -416,11 +415,24 @@ export class MapController {
       // Leaving a feature (deselect / switch) discards its uncommitted edits.
       this.revertFeature(this.selectedFeature);
     }
-    this.selectedFeature = next;
+    this.setStyledSelection(next);
     this.committedGeom = next?.getGeometry()?.clone() ?? null;
     this.committedProps = next ? this.snapshotProps(next) : null;
     this.setHighlightVertex(null);
     this.setEditDirty(false);
+  }
+
+  /**
+   * Set the feature that is drawn with the editing style. Repainting the layer
+   * is a render-only operation, so unlike `Feature.setStyle()` it does not fire
+   * `changefeature` and cannot be mistaken for an edit.
+   */
+  private setStyledSelection(feature: Feature | null): void {
+    if (this.selectedFeature === feature) {
+      return;
+    }
+    this.selectedFeature = feature;
+    this.overlayLayer.changed();
   }
 
   /** Feature properties (excluding geometry) as a plain snapshot. */
@@ -505,6 +517,9 @@ export class MapController {
       return;
     }
     const text = serializeGeojson(this.source);
+    if (text === this.lastText) {
+      return; // nothing changed since the last load / sync
+    }
     this.lastText = text;
     vscode.postMessage({ type: 'edit', text });
   }

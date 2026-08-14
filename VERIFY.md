@@ -67,6 +67,10 @@ VSCode 拡張機能: `.geojson` を内蔵マップ(オフライン / エアギ�
   Undo/Redo・保存・差分表示がすべて VSCode 標準で機能する。
 - host → webview: `init` / `update`、webview → host: `ready` / `edit`
   (`src/extension/protocol.ts`)。
+- **選択/選択解除はファイルを変更しない**: 選択中の見た目はレイヤ側の style 関数で描き分ける
+  (`createGeojsonLayer` に選択判定を渡す)。OpenLayers の `Select` に `style` を渡すと
+  `Feature.setStyle()` が呼ばれ、これが `changefeature` を発火して実際の編集と区別できなく
+  なるため、`style: null` で無効化している。
 - **内容が変わらない `edit` は書き込まない**: webview は常に全文を再シリアライズして送るため、
   内容が同じでも整形(キー順・インデント・改行コード・末尾改行)が元ファイルと一致しない。
   ホスト側では改行コードと末尾改行を元ファイルに合わせたうえで JSON として同値かを比較し、

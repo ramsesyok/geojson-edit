@@ -129,9 +129,21 @@ function styleFn(feature: FeatureLike): Style[] {
   return styles;
 }
 
-export function createGeojsonLayer(): { layer: VectorLayer; source: VectorSource } {
+/**
+ * The overlay layer. Selection is drawn by asking `isSelected` per feature
+ * rather than by setting a style on the feature itself: `Feature.setStyle()`
+ * fires a `changefeature` event, which the controller cannot tell apart from a
+ * real geometry / property edit.
+ */
+export function createGeojsonLayer(isSelected: (feature: FeatureLike) => boolean): {
+  layer: VectorLayer;
+  source: VectorSource;
+} {
   const source = new VectorSource();
-  const layer = new VectorLayer({ source, style: styleFn });
+  const layer = new VectorLayer({
+    source,
+    style: (feature) => (isSelected(feature) ? selectedStyle(feature) : styleFn(feature)),
+  });
   return { layer, source };
 }
 
@@ -229,7 +241,7 @@ function editGeometryStyles(type: string | undefined, color: string | null): Sty
  * dashed stroke to signal editing, plus ● handles at every vertex and the name
  * label. Drawing the real color lets color edits show immediately while editing.
  */
-export function selectedStyle(feature: FeatureLike): Style[] {
+function selectedStyle(feature: FeatureLike): Style[] {
   const type = feature.getGeometry()?.getType();
   const isPoint = type === 'Point' || type === 'MultiPoint';
   const styles = editGeometryStyles(type, featureColor(feature));
