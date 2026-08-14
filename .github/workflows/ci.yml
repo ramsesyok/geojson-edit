@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # vite 8 requires ^20.19 || >=22.12
+          node-version: 22.x
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      # The extension is meant to run air-gapped: nothing that ships may reach
+      # out to the network. The CSP is asserted in the unit tests; this scans
+      # the built artifacts.
+      - name: Offline guarantee
+        run: npm run check:offline
+
+      # Covers the code that actually ships (bundled into the webview), so any
+      # advisory at all is a problem.
+      - name: Audit shipped dependencies
+        run: npm run check:audit
+
+      # Build tooling does not ship, but it runs on developer machines and on
+      # this runner with repository access, so high advisories still block.
+      - name: Audit build tooling
+        run: npm run check:audit:tooling
+
+      - name: Package
+        run: npx vsce package --out geojson-edit.vsix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geojson-edit-vsix
+          path: geojson-edit.vsix

@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.webview.json",
+  "compilerOptions": {
+    "types": ["node", "vscode"]
+  },
+  "include": ["test/**/*.ts", "vitest.config.ts"]
+}

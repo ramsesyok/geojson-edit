@@ -1,58 +1,9 @@
 import * as vscode from 'vscode';
 import { getEditorHtml } from './webviewHtml';
 import type { FieldDef, WebviewToHost } from './protocol';
+import { matchDocumentFormatting, sameGeojsonContent } from './documentText';
 
 const EMPTY_FEATURE_COLLECTION = '{\n  "type": "FeatureCollection",\n  "features": []\n}\n';
-
-/** Deep structural equality. Object key order is ignored; array order is not. */
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) {
-    return true;
-  }
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
-    return false;
-  }
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((v, i) => deepEqual(v, b[i]))
-    );
-  }
-  const ao = a as Record<string, unknown>;
-  const bo = b as Record<string, unknown>;
-  const keys = Object.keys(ao);
-  return (
-    keys.length === Object.keys(bo).length &&
-    keys.every((k) => Object.prototype.hasOwnProperty.call(bo, k) && deepEqual(ao[k], bo[k]))
-  );
-}
-
-/** Same GeoJSON content, ignoring formatting (indentation, key order, line endings). */
-function sameGeojsonContent(a: string, b: string): boolean {
-  try {
-    return deepEqual(JSON.parse(a), JSON.parse(b));
-  } catch {
-    return false; // one side isn't valid JSON — treat it as a real change
-  }
-}
-
-/**
- * Adopt the document's line endings and trailing-newline convention, so writing
- * webview output (always LF, no final newline) doesn't churn every line of the
- * file just because it happens to be CRLF.
- */
-function matchDocumentFormatting(document: vscode.TextDocument, text: string): string {
-  const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
-  const out = text.replace(/\r\n/g, '\n').replace(/\n/g, eol);
-  const current = document.getText();
-  if (current === '') {
-    return out; // brand-new file: nothing to match, keep the seed as-is
-  }
-  const body = out.replace(/(\r?\n)+$/, '');
-  return /\r?\n$/.test(current) ? body + eol : body;
-}
 
 /**
  * Custom text editor that opens .geojson files as an interactive map.
@@ -176,8 +127,9 @@ export class GeojsonEditorProvider implements vscode.CustomTextEditorProvider {
    * edit whose content is equal to what the document already holds.
    */
   private async replaceDocument(document: vscode.TextDocument, text: string): Promise<void> {
-    const next = matchDocumentFormatting(document, text);
     const current = document.getText();
+    const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+    const next = matchDocumentFormatting(eol, current, text);
     if (current === next || sameGeojsonContent(current, next)) {
       return;
     }

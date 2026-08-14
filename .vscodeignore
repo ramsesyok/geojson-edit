@@ -5,12 +5,19 @@ src/**
 node_modules/**
 samples/**
 
+# Tests, CI and dev tooling
+test/**
+scripts/**
+.github/**
+*.vsix
+
 # Build config / sources
 **/*.ts
 !out/**/*.d.ts
 **/*.map
 tsconfig*.json
 vite.config.ts
+vitest.config.ts
 .gitignore
 .gitattributes
 

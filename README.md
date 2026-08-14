@@ -193,3 +193,50 @@ feature の `id` や top-level の独自メンバー(`crs`、`name` など)は�
 ## 同梱データ
 
 `media/world.pmtiles` は [maplibre/demotiles](https://github.com/maplibre/demotiles) の world.pmtiles を使用しています。
+
+---
+
+## オフライン保証
+
+エアギャップ環境で使うことが前提のため、**実行時に外部へ接続しない**ことを次の 2 段構えで担保しています。
+
+1. **CSP による強制** — webview の Content-Security-Policy が `default-src 'none'` で、`connect-src` は
+   `webview.cspSource`(VSCode がディスクから配信する拡張機能自身のリソースオリジン)のみ。
+   スクリプトは nonce 付きのみ許可し、`unsafe-eval` は無し。仮にバンドル内へ外部 URL を叩くコードが
+   混入しても、ブラウザ側で遮断されます。`test/extension/webviewHtml.test.ts` で検証。
+2. **成果物のスキャン** — `npm run check:offline` が、実際に配布される
+   `out/**` を走査し、想定外のホストへの URL や `WebSocket` / `EventSource` / `sendBeacon` /
+   `importScripts` の混入を検出します。拡張機能ホスト側は `fetch` と `node:http` 系の使用も禁止。
+
+唯一のネットワーク API 呼び出しは、同梱 `world.pmtiles` を読む `fetch(pmtilesUri)` です。これは
+`asWebviewUri` が返すローカルリソース URI で、ディスクから読み込まれます。
+
+---
+
+## 開発
+
+```bash
+npm ci
+npm run verify
+```
+
+`verify` は次を順に実行します(CI と同じ内容)。
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run typecheck` | 本体(webview)とテストの型検査 |
+| `npm run build` | webview のバンドル＋拡張機能ホストのコンパイル |
+| `npm test` | vitest によるユニットテスト |
+| `npm run check:offline` | ビルド成果物のネットワーク依存スキャン |
+| `npm run check:audit` | 同梱される依存(`ol` / `pmtiles` / `react`)の脆弱性監査 |
+| `npm run check:audit:tooling` | ビルドツールを含む全依存の脆弱性監査(high 以上) |
+
+`ol` / `pmtiles` / `react` / `react-dom` は webview バンドルに取り込まれて**配布物に含まれる**ため、
+`devDependencies` ではなく `dependencies` に置いています。これにより
+`npm audit --omit=dev` が実際に出荷されるコードだけを対象にできます。
+
+監査のしきい値は 2 段階です。出荷されるコードは**すべての深刻度**を許容せず、
+ビルドツールは high 以上をブロックします。ビルドツールは配布物に含まれませんが、
+開発機と CI ランナー(リポジトリへのアクセス権を持つ)で実行されるためです。
+
+デバッグ実行は VSCode でこのフォルダを開き **F5**(Run Extension)。
