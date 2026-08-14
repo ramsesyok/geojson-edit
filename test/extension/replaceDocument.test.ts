@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { GeojsonEditorProvider } from '../../src/extension/geojsonEditorProvider';
 import { appliedEdits, fakeDocument } from '../helpers/vscodeStub';
-
-const SAMPLE = resolve(__dirname, '../../samples/sample.geojson');
+import { sampleCrlf, sampleLf } from '../helpers/sample';
 
 /** replaceDocument is private; the public entry needs a whole webview panel. */
 function write(document: ReturnType<typeof fakeDocument>, text: string): Promise<void> {
@@ -22,8 +19,10 @@ describe('replaceDocument', () => {
   });
 
   // Regression for #17.
-  it('does not write a no-op round-trip of the real sample', async () => {
-    const original = readFileSync(SAMPLE, 'utf8');
+  it.each([
+    ['CRLF', sampleCrlf],
+    ['LF', sampleLf],
+  ])('does not write a no-op round-trip of the %s sample', async (_name, original) => {
     await write(fakeDocument(original), JSON.stringify(JSON.parse(original), null, 2));
     expect(appliedEdits).toEqual([]);
   });
@@ -34,21 +33,30 @@ describe('replaceDocument', () => {
     expect(appliedEdits).toEqual([]);
   });
 
-  it('writes a real edit, preserving CRLF and the final newline', async () => {
-    const original = readFileSync(SAMPLE, 'utf8');
-    const changed = JSON.parse(original);
+  it('writes a real edit to a CRLF document without converting it', async () => {
+    const changed = JSON.parse(sampleCrlf);
     changed.features[0].geometry.coordinates[0] += 1;
 
-    await write(fakeDocument(original), JSON.stringify(changed, null, 2));
+    await write(fakeDocument(sampleCrlf), JSON.stringify(changed, null, 2));
 
     expect(appliedEdits).toHaveLength(1);
     const written = appliedEdits[0];
-    expect(written.includes('\r\n')).toBe(true);
+    expect(written).toContain('\r\n');
     expect(/[^\r]\n/.test(written)).toBe(false); // no bare LF slipped through
-    expect(/\r?\n$/.test(written)).toBe(/\r?\n$/.test(original));
+    expect(/\r?\n$/.test(written)).toBe(/\r?\n$/.test(sampleCrlf));
     expect(JSON.parse(written).features[0].geometry.coordinates[0]).toBe(
-      JSON.parse(original).features[0].geometry.coordinates[0] + 1
+      JSON.parse(sampleCrlf).features[0].geometry.coordinates[0] + 1
     );
+  });
+
+  it('writes a real edit to an LF document without introducing CRLF', async () => {
+    const changed = JSON.parse(sampleLf);
+    changed.features[0].geometry.coordinates[0] += 1;
+
+    await write(fakeDocument(sampleLf), JSON.stringify(changed, null, 2));
+
+    expect(appliedEdits).toHaveLength(1);
+    expect(appliedEdits[0]).not.toContain('\r');
   });
 
   it('seeds an empty document', async () => {

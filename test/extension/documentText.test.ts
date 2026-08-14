@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   deepEqual,
   matchDocumentFormatting,
   sameGeojsonContent,
 } from '../../src/extension/documentText';
-
-const SAMPLE = resolve(__dirname, '../../samples/sample.geojson');
+import { sampleCrlf, sampleLf } from '../helpers/sample';
 
 describe('deepEqual', () => {
   it('ignores object key order', () => {
@@ -78,24 +75,34 @@ describe('matchDocumentFormatting', () => {
 });
 
 describe('the real sample file', () => {
-  // Regression for #17: a round-trip that changed nothing must not be written.
-  it('is CRLF, and its re-serialized form is recognised as unchanged', () => {
-    const original = readFileSync(SAMPLE, 'utf8');
-    expect(original).toContain('\r\n');
-
-    // What the webview sends back: LF, no final newline, ol's key order.
-    const reordered = JSON.parse(original);
-    reordered.features = reordered.features.map(
+  // What the webview sends back: LF, no final newline, ol's key order.
+  function asWebviewOutput(original: string): string {
+    const parsed = JSON.parse(original);
+    parsed.features = parsed.features.map(
       (f: { type: string; geometry: unknown; properties: unknown }) => ({
         type: f.type,
         geometry: f.geometry,
         properties: f.properties,
       })
     );
-    const roundTripped = JSON.stringify(reordered, null, 2);
+    return JSON.stringify(parsed, null, 2);
+  }
+
+  // Regression for #17: a round-trip that changed nothing must not be written.
+  it.each([
+    ['CRLF', sampleCrlf, '\r\n' as const],
+    ['LF', sampleLf, '\n' as const],
+  ])('recognises a no-op round-trip of the %s sample', (_name, original, eol) => {
+    const roundTripped = asWebviewOutput(original);
     expect(roundTripped).not.toBe(original);
 
-    const next = matchDocumentFormatting('\r\n', original, roundTripped);
+    const next = matchDocumentFormatting(eol, original, roundTripped);
     expect(sameGeojsonContent(original, next)).toBe(true);
+  });
+
+  it('rewrites the CRLF sample without converting its line endings', () => {
+    const next = matchDocumentFormatting('\r\n', sampleCrlf, asWebviewOutput(sampleCrlf));
+    expect(next).toContain('\r\n');
+    expect(/[^\r]\n/.test(next)).toBe(false);
   });
 });
