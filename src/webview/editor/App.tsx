@@ -82,6 +82,7 @@ export function App({ pmtilesUri }: { pmtilesUri: string }): JSX.Element {
         onAdd={(type) => setTool(type)}
         onSelect={(f) => controllerRef.current?.requestSelect(f, true)}
         onDelete={(f) => controllerRef.current?.deleteFeature(f)}
+        onOpenSettings={() => vscode.postMessage({ type: 'openFieldSettings' })}
       />
       {editing && (
         <div className="status-badge">
@@ -97,7 +98,6 @@ export function App({ pmtilesUri }: { pmtilesUri: string }): JSX.Element {
           onCommit={() => controllerRef.current?.commitEdit()}
           onRevert={() => controllerRef.current?.revertEdit()}
           onHighlight={(coord) => controllerRef.current?.setHighlightVertex(coord)}
-          onOpenSettings={() => vscode.postMessage({ type: 'openFieldSettings' })}
         />
       )}
     </>

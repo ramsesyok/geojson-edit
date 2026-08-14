@@ -123,7 +123,6 @@ export function PropertyPanel({
   onCommit,
   onRevert,
   onHighlight,
-  onOpenSettings,
 }: {
   feature: Feature;
   fields: FieldDef[];
@@ -131,7 +130,6 @@ export function PropertyPanel({
   onCommit: () => void;
   onRevert: () => void;
   onHighlight: (coord: Coordinate | null) => void;
-  onOpenSettings: () => void;
 }): JSX.Element {
   const [values, setValues] = useState<Record<string, FieldValue>>(() =>
     readValues(feature, fields)
@@ -221,12 +219,7 @@ export function PropertyPanel({
           onDirtyChange={(d, v) => setCoord({ dirty: d, valid: v })}
           onHighlight={onHighlight}
         />
-        <div className="prop-fields">
-          {customFields.map(fieldRow)}
-          <button type="button" className="prop-settings" onClick={onOpenSettings}>
-            フィールド設定を開く
-          </button>
-        </div>
+        {customFields.length > 0 && <div className="prop-fields">{customFields.map(fieldRow)}</div>}
       </div>
       <div className="prop-actions">
         <span className={dirty ? 'prop-status dirty' : 'prop-status'}>

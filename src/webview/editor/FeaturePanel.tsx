@@ -60,6 +60,7 @@ export function FeaturePanel({
   onAdd,
   onSelect,
   onDelete,
+  onOpenSettings,
 }: {
   features: Feature[];
   selected: Feature | null;
@@ -67,6 +68,7 @@ export function FeaturePanel({
   onAdd: (type: Tool) => void;
   onSelect: (feature: Feature) => void;
   onDelete: (feature: Feature) => void;
+  onOpenSettings: () => void;
 }): JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
   const drawing = ADD_TOOLS.find((t) => t.type === activeTool);
@@ -149,6 +151,12 @@ export function FeaturePanel({
             );
           })
         )}
+      </div>
+
+      <div className="fp-footer">
+        <button type="button" className="fp-settings" onClick={onOpenSettings}>
+          フィールド設定を開く
+        </button>
       </div>
     </div>
   );
