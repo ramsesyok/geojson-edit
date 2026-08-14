@@ -62,6 +62,25 @@ VSCode 拡張機能: `.geojson` を内蔵マップ(オフライン / エアギ�
 - テキストエディタで開き直して座標を書き換えて保存 → マップ側に反映(update 同期)。
 - (Phase 2 で)マップ上の作図がファイルへ反映される(edit 同期)。
 
+## テストと CI
+`npm run verify` で型検査 → ビルド → テスト → オフライン検査 → 依存監査を通す(CI と同内容)。
+
+- `test/extension/documentText.test.ts` — 無変更判定(改行コード/末尾改行/キー順)の単体テスト。
+- `test/extension/replaceDocument.test.ts` — `samples/sample.geojson` を使った書き込み判定(#17 回帰)。
+- `test/extension/webviewHtml.test.ts` — CSP。外部ホストを許可していないこと。
+- `test/webview/geojsonRoundTrip.test.ts` — id / 独自メンバー / 円 / bbox の往復。
+- `test/webview/mapController.test.ts` — 選択・解除で `edit` を送らないこと(#17 回帰)、
+  下書きの確定/取消、**Feature の並び順が編集で入れ替わらないこと**、`dispose()` の後始末。
+- `test/webview/circle.test.ts` — 円半径の緯度補正。
+
+webview のテストは jsdom 上で本物の OpenLayers を動かす(地図サイズ 0 のため描画は走らない)。
+
+## Feature の並び順
+`VectorSource.getFeatures()` は R-tree 順を返すため、**ジオメトリを編集すると順序が入れ替わる**。
+そのままではファイル全体の並びが変わって差分が膨らみ、`#N` ラベルもずれるため、
+読み込み順(その後は作図順)を `WeakMap` で覚えて `orderedFeatures()` で安定化している。
+保存内容と Feature 一覧の両方がこの順序を使う。
+
 ## 双方向同期の仕組み
 - ファイルは通常の TextDocument のまま。編集は WorkspaceEdit 経由なので dirty 状態・
   Undo/Redo・保存・差分表示がすべて VSCode 標準で機能する。

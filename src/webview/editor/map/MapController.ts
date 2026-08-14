@@ -26,6 +26,7 @@ import {
   createGeojsonLayer,
   createHighlightLayer,
   loadGeojsonText,
+  orderedFeatures,
   serializeGeojson,
 } from './geojsonLayer';
 import { vscode } from '../vscodeApi';
@@ -305,7 +306,10 @@ export class MapController {
       unByKey(k);
     }
     unByKey(this.sourceKeys);
-    this.map.setTarget(undefined);
+    // dispose() detaches the target and also clears the interactions, controls
+    // and overlays; setTarget(undefined) alone would leave them holding the
+    // feature collection.
+    this.map.dispose();
   }
 
   /** Highlight a single vertex (in map projection) whose field is focused. */
@@ -374,7 +378,7 @@ export class MapController {
       clearTimeout(this.listTimer);
       this.listTimer = undefined;
     }
-    this.onFeaturesChange?.(this.source.getFeatures().slice());
+    this.onFeaturesChange?.(orderedFeatures(this.source));
   }
 
   private scheduleListRefresh(): void {

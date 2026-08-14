@@ -301,6 +301,27 @@ const TOP_EXTRAS_KEY = '_geojsonEditTopExtras';
 // keyed by the OL feature so they survive edits without polluting properties.
 const featureExtras = new WeakMap<Feature, Record<string, unknown>>();
 
+// `VectorSource.getFeatures()` returns R-tree order, which is not insertion
+// order and shuffles as soon as a geometry is edited. Remember when each
+// feature first appeared so the saved file and the feature list keep a stable
+// order instead of churning the whole file after a single drag.
+const featureOrder = new WeakMap<Feature, number>();
+let nextFeatureOrder = 0;
+
+function orderOf(feature: Feature): number {
+  let n = featureOrder.get(feature);
+  if (n === undefined) {
+    n = nextFeatureOrder++;
+    featureOrder.set(feature, n);
+  }
+  return n;
+}
+
+/** Source features in a stable order: as loaded from the file, then as drawn. */
+export function orderedFeatures(source: VectorSource): Feature[] {
+  return source.getFeatures().slice().sort((a, b) => orderOf(a) - orderOf(b));
+}
+
 function collectExtras(
   obj: Record<string, unknown>,
   reserved: Set<string>
@@ -381,6 +402,10 @@ export function loadGeojsonText(source: VectorSource, text: string): void {
       console.warn('skip feature:', e);
     }
   }
+  // Number them in file order before they enter the source's R-tree.
+  for (const f of olFeatures) {
+    orderOf(f);
+  }
   source.addFeatures(olFeatures);
 }
 
@@ -393,7 +418,7 @@ export function serializeGeojson(source: VectorSource): string {
   const topExtras = (source.get(TOP_EXTRAS_KEY) as Record<string, unknown> | undefined) ?? {};
   const outFeatures: unknown[] = [];
 
-  for (const f of source.getFeatures()) {
+  for (const f of orderedFeatures(source)) {
     const geom = f.getGeometry();
     let featObj: Record<string, unknown>;
     if (geom instanceof CircleGeom) {

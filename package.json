@@ -91,9 +91,25 @@
     "build:ext": "tsc -p ./tsconfig.json",
     "build": "npm run build:webview && npm run build:ext",
     "typecheck:webview": "tsc -p ./tsconfig.webview.json",
+    "typecheck:test": "tsc -p ./tsconfig.test.json",
+    "typecheck": "npm run typecheck:webview && npm run typecheck:test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:offline": "node scripts/check-offline.mjs",
+    "check:audit": "npm audit --omit=dev --audit-level=low",
+    "verify": "npm run typecheck && npm run build && npm test && npm run check:offline && npm run check:audit",
     "watch:ext": "tsc -w -p ./tsconfig.json",
     "vscode:prepublish": "npm run build",
     "package": "vsce package"
+  },
+  "comments": {
+    "dependencies": "Bundled into out/webview/webview.js by vite, so their code ships even though .vscodeignore keeps node_modules out of the .vsix. Listing them here is what makes `npm audit --omit=dev` cover the shipped code."
+  },
+  "dependencies": {
+    "ol": "^10.3.1",
+    "pmtiles": "^3.2.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
@@ -101,11 +117,9 @@
     "@types/react-dom": "^18.3.1",
     "@types/vscode": "^1.85.0",
     "@vscode/vsce": "^3.2.0",
-    "ol": "^10.3.1",
-    "pmtiles": "^3.2.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "jsdom": "^30.0.1",
     "typescript": "^5.4.0",
-    "vite": "^8.1.4"
+    "vite": "^8.1.4",
+    "vitest": "^4.1.10"
   }
 }
