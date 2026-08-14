@@ -112,6 +112,22 @@ function TrashIcon(): JSX.Element {
   );
 }
 
+/** Geometry glyph shown at the head of each row, so 種別順 reads at a glance. */
+function GeomIcon({ type }: { type: string | undefined }): JSX.Element {
+  const label = geomLabel(type);
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" className="fp-geom" fill="none"
+      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+      role="img" aria-label={label}>
+      <title>{label}</title>
+      {label === '点' && <circle cx="8" cy="8" r="3.2" fill="currentColor" stroke="none" />}
+      {label === '線' && <path d="M2.5 12.5l4-5.5 3 2.5 4-6.5" />}
+      {label === '面' && <path d="M8 2.5l5.5 4-2 6.5h-7l-2-6.5z" />}
+      {label === '円' && <circle cx="8" cy="8" r="5" />}
+    </svg>
+  );
+}
+
 export function FeaturePanel({
   features,
   selected,
@@ -198,7 +214,7 @@ export function FeaturePanel({
         {features.length === 0 ? (
           <div className="fp-empty">地物がありません。「新規Feature追加」から作成します。</div>
         ) : (
-          sorted.map(({ feature, index }) => {
+          sorted.map(({ feature, index, geomType }) => {
             const label = featureLabel(feature, index);
             return (
               <div
@@ -206,6 +222,7 @@ export function FeaturePanel({
                 className={feature === selected ? 'fp-item selected' : 'fp-item'}
                 onClick={() => onSelect(feature)}
               >
+                <GeomIcon type={geomType} />
                 <span className="fp-item-label" title={label}>
                   {label}
                 </span>

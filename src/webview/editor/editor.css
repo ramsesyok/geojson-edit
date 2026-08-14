@@ -196,6 +196,16 @@ body,
   outline: 1px solid #5b8def;
 }
 
+/* Dimmer than the label so it reads as a category marker, not as content. */
+.fp-geom {
+  flex: 0 0 auto;
+  color: #8b93a3;
+}
+
+.fp-item.selected .fp-geom {
+  color: #b9c1cf;
+}
+
 .fp-item-label {
   flex: 1 1 auto;
   min-width: 0;
